@@ -6,12 +6,15 @@ plugins {
 
 android {
     namespace = "com.memosnap.memosnap"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications ต้องการ compileSdk 37 ขึ้นไป
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // ใช้โดย flutter_local_notifications (ตั้งเวลาแจ้งเตือน)
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -42,4 +45,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

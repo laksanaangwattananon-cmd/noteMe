@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:memosnap/data/datasources/note_local_datasource.dart';
 import 'package:memosnap/data/models/checklist_item.dart';
+import 'package:memosnap/data/models/media_item.dart';
 import 'package:memosnap/data/models/note.dart';
 import 'package:memosnap/data/repositories/note_repository.dart';
 import 'package:memosnap/features/editor/cubit/note_editor_cubit.dart';
@@ -166,4 +167,36 @@ void main() {
       await c.close();
     },
   );
+
+  test('rename image: undo, remove keeps captions aligned, persists', () async {
+    final c = cubit();
+    c.titleChanged('ทริป');
+    c.addImages(['/tmp/a.jpg', '/tmp/b.jpg']);
+    c.renameImage(1, '  ทะเล  ');
+    expect(c.state.draft.normalizedCaptions, ['', 'ทะเล']);
+
+    c.undo();
+    expect(c.state.draft.normalizedCaptions, ['', '']);
+    c.redo();
+
+    c.addImages(['/tmp/c.jpg']);
+    c.renameImage(2, 'ภูเขา');
+    c.removeImage(0);
+    expect(c.state.draft.imagePaths, ['/tmp/b.jpg', '/tmp/c.jpg']);
+    expect(c.state.draft.normalizedCaptions, ['ทะเล', 'ภูเขา']);
+
+    c.renameImage(1, ''); // ว่าง = กลับไปใช้ชื่อเริ่มต้น
+    expect(await c.save(), isTrue);
+    final id = c.state.noteId!;
+    await c.close();
+
+    await Hive.box<Note>(NoteLocalDataSource.boxName).close();
+    final box = await Hive.openBox<Note>(NoteLocalDataSource.boxName);
+    final saved = box.get(id)!;
+    expect(saved.imageCaptions, ['ทะเล', '']);
+    expect(saved.imageCaptionAt(0), 'ทะเล');
+    expect(saved.imageCaptionAt(1), isNull);
+    expect(MediaItem(note: saved, index: 0).caption, 'ทะเล');
+    expect(MediaItem(note: saved, index: 1).caption, 'c');
+  });
 }

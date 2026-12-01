@@ -30,8 +30,10 @@ class MediaItem extends Equatable {
 
   String get path => note.imagePaths[index];
 
-  /// ชื่อไฟล์ (ไม่มีนามสกุล) หรือชื่อโน้ต ถ้ารูปไม่มีชื่อ
-  String get caption => MediaLibrary.captionOf(path, fallback: note.title);
+  /// ชื่อที่ผู้ใช้ตั้ง > ชื่อไฟล์ (ไม่มีนามสกุล) > ชื่อโน้ต
+  String get caption =>
+      note.imageCaptionAt(index) ??
+      MediaLibrary.captionOf(path, fallback: note.title);
 
   /// วันที่แนบรูป (ใช้วันที่สร้างโน้ต)
   DateTime get date => note.createdAt;

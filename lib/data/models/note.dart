@@ -16,6 +16,7 @@ class Note extends Equatable {
     this.isImportant = false,
     this.isFavorite = false,
     this.imagePaths = const [],
+    this.imageCaptions = const [],
     this.checklist = const [],
     this.reminderAt,
     this.reminderStatus,
@@ -45,6 +46,9 @@ class Note extends Equatable {
 
   /// path ของรูปในเครื่อง (ถ้าไฟล์ไม่มีอยู่จะแสดง placeholder)
   final List<String> imagePaths;
+
+  /// ชื่อรูปที่ผู้ใช้ตั้งเอง (ตำแหน่งตรงกับ [imagePaths], '' = ยังไม่ตั้งชื่อ)
+  final List<String> imageCaptions;
   final List<ChecklistItem> checklist;
 
   final DateTime? reminderAt;
@@ -84,6 +88,13 @@ class Note extends Equatable {
   int get checklistDone => checklist.where((e) => e.isDone).length;
   bool get hasChecklist => checklist.isNotEmpty;
 
+  /// ชื่อที่ตั้งเองของรูปลำดับ [i] (null = ยังไม่ได้ตั้ง)
+  String? imageCaptionAt(int i) {
+    if (i < 0 || i >= imageCaptions.length) return null;
+    final c = imageCaptions[i].trim();
+    return c.isEmpty ? null : c;
+  }
+
   Note copyWith({
     String? title,
     String? content,
@@ -92,6 +103,7 @@ class Note extends Equatable {
     bool? isImportant,
     bool? isFavorite,
     List<String>? imagePaths,
+    List<String>? imageCaptions,
     List<ChecklistItem>? checklist,
     DateTime? reminderAt,
     String? reminderStatus,
@@ -119,6 +131,7 @@ class Note extends Equatable {
       isImportant: isImportant ?? this.isImportant,
       isFavorite: isFavorite ?? this.isFavorite,
       imagePaths: imagePaths ?? this.imagePaths,
+      imageCaptions: imageCaptions ?? this.imageCaptions,
       checklist: checklist ?? this.checklist,
       reminderAt: clearReminder ? null : reminderAt ?? this.reminderAt,
       reminderStatus: reminderStatus ?? this.reminderStatus,
@@ -151,6 +164,7 @@ class Note extends Equatable {
     isImportant,
     isFavorite,
     imagePaths,
+    imageCaptions,
     checklist,
     reminderAt,
     reminderStatus,
@@ -205,13 +219,14 @@ class NoteAdapter extends TypeAdapter<Note> {
       location: f[20] as String?,
       reminderDoneLog: (f[21] as List?)?.cast<DateTime>() ?? const [],
       colorValue: f[22] as int?,
+      imageCaptions: (f[23] as List?)?.cast<String>() ?? const [],
     );
   }
 
   @override
   void write(BinaryWriter writer, Note obj) {
     writer
-      ..writeByte(23)
+      ..writeByte(24)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -257,6 +272,8 @@ class NoteAdapter extends TypeAdapter<Note> {
       ..writeByte(21)
       ..write(obj.reminderDoneLog)
       ..writeByte(22)
-      ..write(obj.colorValue);
+      ..write(obj.colorValue)
+      ..writeByte(23)
+      ..write(obj.imageCaptions);
   }
 }

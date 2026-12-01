@@ -55,7 +55,11 @@ class _EditorViewState extends State<_EditorView> {
   late final _title = TextEditingController(text: _cubit.state.draft.title);
   late final _content = TextEditingController(text: _cubit.state.draft.content);
   final _picker = ImagePicker();
-  bool _focusChecklist = false;
+  /// แสดงการ์ดเช็กลิสต์แม้ยังไม่มีรายการ (หลังกดปุ่มเพิ่มเช็กลิสต์)
+  bool _showChecklist = false;
+
+  /// เพิ่มค่าทุกครั้งที่กดปุ่ม เพื่อสั่งการ์ดให้เปิดช่องพิมพ์ + โฟกัส
+  int _checklistFocusRequest = 0;
 
   @override
   void dispose() {
@@ -140,9 +144,9 @@ class _EditorViewState extends State<_EditorView> {
   }
 
   void _addChecklist() {
-    setState(() => _focusChecklist = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _focusChecklist = false);
+    setState(() {
+      _showChecklist = true;
+      _checklistFocusRequest++;
     });
   }
 
@@ -240,17 +244,19 @@ class _EditorViewState extends State<_EditorView> {
                       const SizedBox(height: 18),
                       EditorPhotoStrip(
                         paths: d.imagePaths,
+                        captions: d.imageCaptions,
                         title: d.title,
                         tag: d.tag,
                         initialIndex: widget.initialImage,
                         onAdd: _addPhotos,
                         onRemove: _cubit.removeImage,
+                        onRename: _cubit.renameImage,
                       ),
                       const SizedBox(height: 18),
-                      if (d.checklist.isNotEmpty || _focusChecklist) ...[
+                      if (d.checklist.isNotEmpty || _showChecklist) ...[
                         EditorChecklistCard(
                           items: d.checklist,
-                          autofocusNew: _focusChecklist,
+                          focusRequest: _checklistFocusRequest,
                         ),
                         const SizedBox(height: 14),
                       ],

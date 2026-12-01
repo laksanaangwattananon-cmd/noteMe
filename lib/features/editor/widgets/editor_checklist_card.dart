@@ -10,13 +10,14 @@ class EditorChecklistCard extends StatefulWidget {
   const EditorChecklistCard({
     super.key,
     required this.items,
-    this.autofocusNew = false,
+    this.focusRequest = 0,
   });
 
   final List<ChecklistItem> items;
 
-  /// เปิดช่องเพิ่มรายการทันที (กดจากปุ่มในแถบเครื่องมือ)
-  final bool autofocusNew;
+  /// ค่าที่เพิ่มขึ้นทุกครั้งที่กดปุ่มเช็กลิสต์ในแถบเครื่องมือ
+  /// (> 0 ตอนสร้าง หรือเปลี่ยนค่า = เปิดช่องเพิ่มรายการ + โฟกัส)
+  final int focusRequest;
 
   @override
   State<EditorChecklistCard> createState() => _EditorChecklistCardState();
@@ -25,12 +26,23 @@ class EditorChecklistCard extends StatefulWidget {
 class _EditorChecklistCardState extends State<EditorChecklistCard> {
   final _newItem = TextEditingController();
   final _focus = FocusNode();
-  late bool _adding = widget.autofocusNew;
+  bool _adding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focusRequest > 0) {
+      _adding = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
+  }
 
   @override
   void didUpdateWidget(EditorChecklistCard old) {
     super.didUpdateWidget(old);
-    if (widget.autofocusNew && !old.autofocusNew) _startAdding();
+    if (widget.focusRequest != old.focusRequest) _startAdding();
   }
 
   @override
@@ -41,8 +53,10 @@ class _EditorChecklistCardState extends State<EditorChecklistCard> {
   }
 
   void _startAdding() {
-    setState(() => _adding = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
+    if (!_adding) setState(() => _adding = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
   }
 
   void _submit(String text) {

@@ -17,16 +17,24 @@ class EditorPhotoStrip extends StatefulWidget {
     required this.tag,
     required this.onAdd,
     required this.onRemove,
+    required this.onRename,
+    this.captions = const [],
     this.initialIndex,
   });
 
   final List<String> paths;
+
+  /// ชื่อที่ผู้ใช้ตั้งเอง (ตำแหน่งตรงกับ [paths], '' = ใช้ชื่อเริ่มต้น)
+  final List<String> captions;
 
   /// ใช้เลือกไอคอน placeholder ให้ตรงประเภทโน้ต
   final String title;
   final String? tag;
   final VoidCallback onAdd;
   final ValueChanged<int> onRemove;
+
+  /// ตั้งชื่อรูป (ข้อความว่าง = กลับไปใช้ชื่อเริ่มต้น)
+  final void Function(int index, String name) onRename;
 
   /// เลื่อนไปที่รูปนี้ตอนเปิด (มาจากการแตะรูปในคลังรูปภาพ)
   final int? initialIndex;
@@ -48,8 +56,57 @@ class _EditorPhotoStripState extends State<EditorPhotoStrip> {
     super.dispose();
   }
 
-  String _caption(int i) =>
+  String _defaultCaption(int i) =>
       MediaLibrary.captionOf(widget.paths[i], fallback: 'รูปที่ ${i + 1}');
+
+  String? _customCaption(int i) {
+    if (i >= widget.captions.length) return null;
+    final c = widget.captions[i].trim();
+    return c.isEmpty ? null : c;
+  }
+
+  String _caption(int i) => _customCaption(i) ?? _defaultCaption(i);
+
+  Future<void> _rename(int i) async {
+    final controller = TextEditingController(text: _caption(i));
+    controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.length,
+    );
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('แก้ชื่อรูป'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 60,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+            hintText: _defaultCaption(i),
+            helperText: 'เว้นว่างไว้เพื่อใช้ชื่อเดิม',
+          ),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: const Text('บันทึก'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result == null || !mounted) return;
+    final name = result.trim();
+    // ไม่ได้แก้ (ยังเป็นชื่อเริ่มต้นอยู่) → ไม่ต้องบันทึกเป็นชื่อที่ตั้งเอง
+    if (_customCaption(i) == null && name == _defaultCaption(i)) return;
+    widget.onRename(i, name == _defaultCaption(i) ? '' : name);
+  }
 
   MediaKind _kind(int i) => MediaLibrary.kindFor(
     caption: _caption(i),
@@ -137,6 +194,7 @@ class _EditorPhotoStripState extends State<EditorPhotoStrip> {
                 kind: _kind(idx),
                 onOpen: () => _openViewer(idx),
                 onRemove: () => widget.onRemove(idx),
+                onRename: () => _rename(idx),
               );
             },
           ),
@@ -212,6 +270,7 @@ class _PhotoTile extends StatelessWidget {
     required this.kind,
     required this.onOpen,
     required this.onRemove,
+    required this.onRename,
   });
 
   final String path;
@@ -219,6 +278,7 @@ class _PhotoTile extends StatelessWidget {
   final MediaKind kind;
   final VoidCallback onOpen;
   final VoidCallback onRemove;
+  final VoidCallback onRename;
 
   @override
   Widget build(BuildContext context) {
@@ -270,6 +330,8 @@ class _PhotoTile extends StatelessWidget {
               right: 10,
               child: Row(
                 children: [
+                  roundButton(Icons.edit_outlined, 'แก้ชื่อรูป', onRename),
+                  const SizedBox(width: 6),
                   roundButton(Icons.fullscreen, 'ดูรูปเต็มจอ', onOpen),
                   const SizedBox(width: 6),
                   roundButton(
@@ -285,16 +347,22 @@ class _PhotoTile extends StatelessWidget {
               left: 12,
               right: 12,
               bottom: 10,
-              child: IgnorePointer(
-                child: Text(
-                  caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+              child: Semantics(
+                button: true,
+                label: 'แก้ชื่อรูป $caption',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onRename,
+                  child: Text(
+                    caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

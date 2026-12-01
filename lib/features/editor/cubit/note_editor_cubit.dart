@@ -16,6 +16,7 @@ class EditorDraft extends Equatable {
     this.colorValue,
     this.checklist = const [],
     this.imagePaths = const [],
+    this.imageCaptions = const [],
     this.reminderAt,
     this.repeat = ReminderRepeat.none,
     this.remindBeforeMinutes,
@@ -28,6 +29,7 @@ class EditorDraft extends Equatable {
     colorValue: n.colorValue,
     checklist: n.checklist,
     imagePaths: n.imagePaths,
+    imageCaptions: n.imageCaptions,
     reminderAt: n.reminderAt,
     repeat: n.repeat,
     remindBeforeMinutes: n.remindBeforeMinutes,
@@ -39,6 +41,9 @@ class EditorDraft extends Equatable {
   final int? colorValue;
   final List<ChecklistItem> checklist;
   final List<String> imagePaths;
+
+  /// ชื่อรูปที่ตั้งเอง (ตำแหน่งตรงกับ [imagePaths], '' = ใช้ชื่อเริ่มต้น)
+  final List<String> imageCaptions;
   final DateTime? reminderAt;
   final ReminderRepeat repeat;
   final int? remindBeforeMinutes;
@@ -50,6 +55,12 @@ class EditorDraft extends Equatable {
       imagePaths.isEmpty;
 
   int get checklistDone => checklist.where((c) => c.isDone).length;
+
+  /// [imageCaptions] ที่ยาวเท่ากับ [imagePaths] เสมอ
+  List<String> get normalizedCaptions => [
+    for (var i = 0; i < imagePaths.length; i++)
+      i < imageCaptions.length ? imageCaptions[i] : '',
+  ];
 
   /// จำนวนตัวอักษร (ไม่นับช่องว่าง) — ภาษาไทยไม่เว้นวรรคระหว่างคำ จึงนับเป็นตัวอักษร
   int get characterCount =>
@@ -65,6 +76,7 @@ class EditorDraft extends Equatable {
     int? Function()? colorValue,
     List<ChecklistItem>? checklist,
     List<String>? imagePaths,
+    List<String>? imageCaptions,
     DateTime? Function()? reminderAt,
     ReminderRepeat? repeat,
     int? Function()? remindBeforeMinutes,
@@ -76,6 +88,7 @@ class EditorDraft extends Equatable {
       colorValue: colorValue != null ? colorValue() : this.colorValue,
       checklist: checklist ?? this.checklist,
       imagePaths: imagePaths ?? this.imagePaths,
+      imageCaptions: imageCaptions ?? this.imageCaptions,
       reminderAt: reminderAt != null ? reminderAt() : this.reminderAt,
       repeat: repeat ?? this.repeat,
       remindBeforeMinutes: remindBeforeMinutes != null
@@ -92,6 +105,7 @@ class EditorDraft extends Equatable {
     colorValue,
     checklist,
     imagePaths,
+    imageCaptions,
     reminderAt,
     repeat,
     remindBeforeMinutes,
@@ -271,17 +285,32 @@ class NoteEditorCubit extends Cubit<NoteEditorState> {
 
   void addImages(List<String> paths) {
     if (paths.isEmpty) return;
+    final d = state.draft;
     _apply(
-      state.draft.copyWith(imagePaths: [...state.draft.imagePaths, ...paths]),
+      d.copyWith(
+        imagePaths: [...d.imagePaths, ...paths],
+        imageCaptions: [...d.normalizedCaptions, for (final _ in paths) ''],
+      ),
     );
   }
 
   void removeImage(int i) {
+    final d = state.draft;
     _apply(
-      state.draft.copyWith(
-        imagePaths: [...state.draft.imagePaths]..removeAt(i),
+      d.copyWith(
+        imagePaths: [...d.imagePaths]..removeAt(i),
+        imageCaptions: d.normalizedCaptions..removeAt(i),
       ),
     );
+  }
+
+  /// ตั้งชื่อรูปลำดับ [i] (ข้อความว่าง = กลับไปใช้ชื่อเริ่มต้น)
+  void renameImage(int i, String name) {
+    final d = state.draft;
+    if (i < 0 || i >= d.imagePaths.length) return;
+    final captions = d.normalizedCaptions;
+    captions[i] = name.trim();
+    _apply(d.copyWith(imageCaptions: captions));
   }
 
   void setTag(String? tag) {
@@ -377,6 +406,7 @@ class NoteEditorCubit extends Cubit<NoteEditorState> {
       colorValue: d.colorValue,
       checklist: d.checklist,
       imagePaths: d.imagePaths,
+      imageCaptions: d.normalizedCaptions,
       hasAttachment: d.imagePaths.isNotEmpty || (base?.hasAttachment ?? false),
       reminderAt: d.reminderAt,
       repeat: d.repeat,

@@ -7,7 +7,7 @@
     <!-- ขึ้นหน้าแอปเต็มจอตอนปลุก แม้ล็อกเครื่องอยู่ -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <application
-        android:label="memosnap"
+        android:label="MemoSnap"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

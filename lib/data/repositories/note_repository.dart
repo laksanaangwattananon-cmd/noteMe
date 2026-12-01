@@ -45,10 +45,36 @@ class NoteRepository {
 
   Future<void> saveNote(Note note) => _local.put(note);
 
+  /// id ใหม่สำหรับโน้ตที่สร้างจากหน้า Editor
+  String newId() => _uuid.v4();
+
+  Note? findNote(String id) {
+    for (final n in _local.getAll()) {
+      if (n.id == id) return n;
+    }
+    return null;
+  }
+
+  /// แท็กทั้งหมดที่เคยใช้ เรียงตามความถี่
+  List<String> allTags() {
+    final count = <String, int>{};
+    for (final n in _local.getAll()) {
+      if (n.tag case final t? when t.isNotEmpty) count[t] = (count[t] ?? 0) + 1;
+    }
+    return count.keys.toList()..sort((a, b) => count[b]!.compareTo(count[a]!));
+  }
+
   Future<void> deleteNote(String id) => _local.delete(id);
 
-  /// เวอร์ชันข้อมูลตัวอย่างล่าสุด (v2 = เพิ่มตัวอย่างหน้าเตือนความจำ)
-  static const _latestSeedVersion = 2;
+  /// ลบโน้ตทั้งหมด (ข้อมูลตัวอย่างจะไม่ถูกใส่กลับมาอีก เพราะ seedVersion ยังอยู่)
+  Future<void> deleteAllNotes() => _local.clear();
+
+  /// ใส่โน้ตกลับ (ใช้กับปุ่ม "เลิกทำ")
+  Future<void> restoreNotes(List<Note> notes) => _local.putAll(notes);
+
+  /// เวอร์ชันข้อมูลตัวอย่างล่าสุด
+  /// v2 = ตัวอย่างหน้าเตือนความจำ, v3 = ตัวอย่างคลังรูปภาพ
+  static const _latestSeedVersion = 3;
 
   /// ใส่ข้อมูลตัวอย่างตอนเปิดแอปครั้งแรก และเติมตัวอย่างใหม่ให้เครื่องที่เคยเปิดแล้ว
   Future<void> seedIfNeeded() async {
@@ -57,9 +83,101 @@ class NoteRepository {
     final notes = [
       if (_local.isEmpty) ..._seedNotes(),
       if (version < 2) ..._seedReminders(),
+      if (version < 3) ..._seedMedia(),
     ];
     await _local.putAll(notes);
     await _local.setSeedVersion(_latestSeedVersion);
+  }
+
+  List<Note> _seedMedia() {
+    final now = DateTime.now();
+    final lastMonth = DateTime(now.year, now.month - 1);
+    Note n(
+      String title,
+      String content,
+      String tag,
+      List<String> images,
+      DateTime at, {
+      double? amount,
+    }) => Note(
+      id: _uuid.v4(),
+      title: title,
+      content: content,
+      tag: tag,
+      imagePaths: images,
+      hasAttachment: true,
+      amount: amount,
+      createdAt: at,
+      updatedAt: at,
+    );
+
+    return [
+      n(
+        'บิลมื้อค่ำกับทีม',
+        'เลี้ยงฉลองปิดโปรเจกต์ หารคนละ 595 บาท',
+        'การเงิน',
+        ['บิลมื้อค่ำ.jpg'],
+        now.subtract(const Duration(hours: 20)),
+        amount: 2380,
+      ),
+      n(
+        'คอนเซปต์โลโก้ร้านกาแฟ',
+        'สเก็ตช์ไอคอนเมล็ดกาแฟ + ใบไม้ เลือก 2 แบบส่งลูกค้า',
+        'ออกแบบ',
+        ['คอนเซปต์โลโก้.jpg', 'สเก็ตช์โลโก้ v2.jpg'],
+        now.subtract(const Duration(hours: 30)),
+      ),
+      n(
+        'ของแต่งบ้านที่อยากได้',
+        'แจกันเซรามิกสีครีม ชั้นวางไม้โอ๊ก',
+        'บ้าน',
+        ['ของแต่งบ้าน.jpg', 'แจกันเซรามิก.jpg'],
+        now.subtract(const Duration(hours: 40)),
+      ),
+      n(
+        'ใบสั่งซื้อ PO อุปกรณ์สำนักงาน',
+        'PO-2025-0412 จอ 27 นิ้ว 4 เครื่อง รออนุมัติฝ่ายจัดซื้อ',
+        'งาน',
+        ['ใบสั่งซื้อ PO.jpg'],
+        now.subtract(const Duration(hours: 4)),
+        amount: 31960,
+      ),
+      n(
+        'เมล็ดกาแฟคั่วกลาง',
+        'ดอยช้าง คั่วกลาง กลิ่นช็อกโกแลต เหมาะกับ cold brew',
+        'สูตรอาหาร',
+        ['เมล็ดกาแฟ.jpg'],
+        now.subtract(const Duration(hours: 6)),
+      ),
+      n(
+        'สปรินต์ไอเดียแคมเปญ Q2',
+        'โพสต์อิทจากเวิร์กช็อป จัดกลุ่มเป็น 3 ธีม',
+        'ไอเดีย',
+        ['สปรินต์ไอเดีย.jpg', 'โพสต์อิทบอร์ด.jpg'],
+        now.subtract(const Duration(hours: 10)),
+      ),
+      n(
+        'บัตรจอดรถคอนโด',
+        'ช่องจอด B2-114 หมดอายุสิ้นปี',
+        'รถยนต์',
+        ['บัตรจอดรถ.jpg'],
+        lastMonth.add(const Duration(days: 4, hours: 9)),
+      ),
+      n(
+        'นามบัตรคุณภัทรา (Apex Media)',
+        'ผู้จัดการฝ่ายการตลาด สนใจแพ็กเกจรายปี',
+        'งาน',
+        ['นามบัตรคุณภัทรา.jpg'],
+        lastMonth.add(const Duration(days: 11, hours: 14)),
+      ),
+      n(
+        'ทริปเที่ยวน่าน',
+        'ดอยเสมอดาว ทะเลหมอกสวยมาก วัดภูมินทร์ช่วงเย็นคนน้อย',
+        'ท่องเที่ยว',
+        ['ทริปเที่ยวน่าน.jpg', 'ดอยเสมอดาว.jpg', 'วัดภูมินทร์.jpg'],
+        lastMonth.add(const Duration(days: 20, hours: 8)),
+      ),
+    ];
   }
 
   List<Note> _seedReminders() {

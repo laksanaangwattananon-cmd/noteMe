@@ -4,8 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/note_repository.dart';
 import '../home/bloc/home_bloc.dart';
 import '../home/view/home_page.dart';
-import '../home/widgets/create_note_sheet.dart';
+import '../editor/view/note_editor_page.dart';
 import '../home/widgets/home_bottom_nav.dart';
+import '../media/bloc/media_bloc.dart';
+import '../media/view/media_page.dart';
 import '../reminders/bloc/reminders_bloc.dart';
 import '../reminders/view/reminders_page.dart';
 
@@ -41,6 +43,10 @@ class MainShell extends StatelessWidget {
               RemindersBloc(repository: repository)
                 ..add(const RemindersStarted()),
         ),
+        BlocProvider(
+          create: (_) =>
+              MediaBloc(repository: repository)..add(const MediaStarted()),
+        ),
       ],
       child: const _ShellView(),
     );
@@ -55,28 +61,20 @@ class _ShellView extends StatelessWidget {
     final tab = context.watch<ShellTabCubit>().state;
     return Scaffold(
       body: IndexedStack(
-        index: tab == ShellTab.reminders ? 1 : 0,
-        children: const [HomeView(), RemindersView()],
+        index: switch (tab) {
+          ShellTab.reminders => 1,
+          ShellTab.search => 2,
+          _ => 0,
+        },
+        children: const [HomeView(), RemindersView(), MediaView()],
       ),
       bottomNavigationBar: BlocSelector<HomeBloc, HomeState, int>(
         selector: (s) => s.pendingReminderCount,
         builder: (context, badge) => HomeBottomNav(
           currentIndex: tab,
           reminderBadge: badge,
-          onTap: (i) {
-            if (i == ShellTab.search) {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text('หน้าค้นหา & รูปภาพ เร็ว ๆ นี้'),
-                  ),
-                );
-              return;
-            }
-            context.read<ShellTabCubit>().select(i);
-          },
-          onCompose: () => CreateNoteSheet.show(context),
+          onTap: context.read<ShellTabCubit>().select,
+          onCompose: () => NoteEditorPage.open(context),
         ),
       ),
     );

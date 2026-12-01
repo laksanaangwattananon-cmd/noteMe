@@ -43,6 +43,8 @@ class NoteLocalDataSource {
 
   Future<void> delete(String id) => _box.delete(id);
 
+  Future<void> clear() => _box.clear();
+
   /// แจ้งเตือนทุกครั้งที่ box มีการเปลี่ยนแปลง
   Stream<BoxEvent> watch() => _box.watch();
 }

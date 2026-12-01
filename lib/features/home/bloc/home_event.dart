@@ -70,23 +70,18 @@ final class HomeReminderCompleted extends HomeEvent {
   List<Object?> get props => [noteId];
 }
 
-final class HomeNoteCreated extends HomeEvent {
-  const HomeNoteCreated({
-    required this.title,
-    this.content = '',
-    this.tag,
-    this.checklist = const [],
-    this.reminderAt,
-  });
+/// ลบโน้ตทั้งหมด (ต้องยืนยันจาก UI ก่อน)
+final class HomeAllNotesDeleted extends HomeEvent {
+  const HomeAllNotesDeleted();
+}
 
-  final String title;
-  final String content;
-  final String? tag;
-  final List<String> checklist;
-  final DateTime? reminderAt;
+/// กู้คืนโน้ตที่เพิ่งลบ (ปุ่ม "เลิกทำ")
+final class HomeNotesRestored extends HomeEvent {
+  const HomeNotesRestored(this.notes);
+  final List<Note> notes;
 
   @override
-  List<Object?> get props => [title, content, tag, checklist, reminderAt];
+  List<Object?> get props => [notes];
 }
 
 final class HomeNoteDeleted extends HomeEvent {

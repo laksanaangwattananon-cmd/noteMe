@@ -28,6 +28,7 @@ class Note extends Equatable {
     this.remindBeforeMinutes,
     this.location,
     this.reminderDoneLog = const [],
+    this.colorValue,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -74,6 +75,9 @@ class Note extends Equatable {
   /// เวลาที่กด "ทำแล้ว" แต่ละรอบ (สำหรับเตือนซ้ำ: 1 รายการต่อวัน)
   final List<DateTime> reminderDoneLog;
 
+  /// สีกำกับแท็ก (ARGB) เลือกจากหน้า Editor, null = สีปกติ
+  final int? colorValue;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -100,6 +104,7 @@ class Note extends Equatable {
     int? remindBeforeMinutes,
     String? location,
     List<DateTime>? reminderDoneLog,
+    int? colorValue,
     DateTime? updatedAt,
 
     /// ลบการเตือนออกจากโน้ต (ตัวโน้ตยังอยู่)
@@ -130,6 +135,7 @@ class Note extends Equatable {
       reminderDoneLog: clearReminder
           ? const []
           : reminderDoneLog ?? this.reminderDoneLog,
+      colorValue: colorValue ?? this.colorValue,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
     );
@@ -157,6 +163,7 @@ class Note extends Equatable {
     remindBeforeMinutes,
     location,
     reminderDoneLog,
+    colorValue,
     createdAt,
     updatedAt,
   ];
@@ -197,13 +204,14 @@ class NoteAdapter extends TypeAdapter<Note> {
       remindBeforeMinutes: f[19] as int?,
       location: f[20] as String?,
       reminderDoneLog: (f[21] as List?)?.cast<DateTime>() ?? const [],
+      colorValue: f[22] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Note obj) {
     writer
-      ..writeByte(22)
+      ..writeByte(23)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -247,6 +255,8 @@ class NoteAdapter extends TypeAdapter<Note> {
       ..writeByte(20)
       ..write(obj.location)
       ..writeByte(21)
-      ..write(obj.reminderDoneLog);
+      ..write(obj.reminderDoneLog)
+      ..writeByte(22)
+      ..write(obj.colorValue);
   }
 }

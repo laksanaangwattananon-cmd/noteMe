@@ -1,13 +1,12 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/attachment_image.dart';
 import '../../../core/utils/thai_date.dart';
 import '../../../data/models/note.dart';
+import '../../editor/view/note_editor_page.dart';
 import '../bloc/home_bloc.dart';
 
 class NoteCard extends StatelessWidget {
@@ -17,6 +16,13 @@ class NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => NoteEditorPage.open(context, note: note),
+      child: _card(context),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -96,10 +102,17 @@ class _CardHeader extends StatelessWidget {
         bg: AppColors.primarySoft,
       );
     } else if (note.tag != null) {
+      final color = note.colorValue == null ? null : Color(note.colorValue!);
       badge = _Badge(
         label: '#${note.tag}',
-        fg: note.isImportant ? AppColors.primary : AppColors.textPrimary,
-        bg: note.isImportant ? AppColors.primarySoft : const Color(0xFFF1F2F6),
+        fg:
+            color ??
+            (note.isImportant ? AppColors.primary : AppColors.textPrimary),
+        bg:
+            color?.withValues(alpha: 0.12) ??
+            (note.isImportant
+                ? AppColors.primarySoft
+                : const Color(0xFFF1F2F6)),
       );
     }
 
@@ -204,8 +217,7 @@ class _NoteImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final path = note.imagePaths.first;
-    final hasFile = !kIsWeb && path.isNotEmpty && File(path).existsSync();
+    final image = AttachmentImage.provider(note.imagePaths.first);
     final (colors, icon) =
         _placeholders[note.tag] ??
         (const [Color(0xFFE0E7FF), Color(0xFF818CF8)], Icons.image_outlined);
@@ -218,8 +230,8 @@ class _NoteImage extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (hasFile)
-              Image.file(File(path), fit: BoxFit.cover)
+            if (image != null)
+              Image(image: image, fit: BoxFit.cover, gaplessPlayback: true)
             else
               DecoratedBox(
                 decoration: BoxDecoration(

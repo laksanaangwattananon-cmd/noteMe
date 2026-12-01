@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>MemoSnap ใช้กล้องเพื่อถ่ายภาพแนบในโน้ต</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>MemoSnap ใช้คลังรูปภาพเพื่อเลือกรูปแนบในโน้ต</string>
 </dict>
 </plist>

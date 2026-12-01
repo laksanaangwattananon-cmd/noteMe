@@ -8,10 +8,70 @@ import 'note_card.dart';
 
 /// หัวข้อ "บันทึกทั้งหมด" + ปุ่มสลับ grid/list
 class NotesHeader extends StatelessWidget {
-  const NotesHeader({super.key, required this.count, required this.viewMode});
+  const NotesHeader({
+    super.key,
+    required this.count,
+    required this.viewMode,
+    this.totalCount,
+  });
 
   final int count;
   final NoteViewMode viewMode;
+
+  /// จำนวนโน้ตทั้งหมด (ไม่สนตัวกรอง) ใช้กับปุ่มลบทั้งหมด; null = ไม่แสดงปุ่ม
+  final int? totalCount;
+
+  Future<void> _confirmDeleteAll(BuildContext context) async {
+    final bloc = context.read<HomeBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    final backup = [...bloc.state.notes];
+    final total = backup.length;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(
+          Icons.delete_forever_outlined,
+          color: AppColors.urgent,
+          size: 36,
+        ),
+        title: const Text('ลบโน้ตทั้งหมด?'),
+        content: Text(
+          'โน้ตทั้ง $total รายการ รวมถึงเช็กลิสต์ รูปที่แนบ และการเตือนความจำ '
+          'จะถูกลบออกจากเครื่อง',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.urgent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('ลบทั้งหมด $total รายการ'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    bloc.add(const HomeAllNotesDeleted());
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+          content: Text('ลบโน้ตทั้งหมด $total รายการแล้ว'),
+          action: SnackBarAction(
+            label: 'เลิกทำ',
+            onPressed: () => bloc.add(HomeNotesRestored(backup)),
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +99,17 @@ class NotesHeader extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          if (totalCount != null) ...[
+            IconButton(
+              tooltip: 'ลบโน้ตทั้งหมด',
+              onPressed: totalCount! > 0
+                  ? () => _confirmDeleteAll(context)
+                  : null,
+              icon: const Icon(Icons.delete_sweep_outlined),
+              color: AppColors.urgent,
+            ),
+            const SizedBox(width: 4),
+          ],
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(

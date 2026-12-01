@@ -15,6 +15,18 @@ abstract final class AppColors {
   static const successSoft = Color(0xFFDCFCE7);
   static const amber = Color(0xFFF59E0B);
 
+  /// สีให้เลือกกำกับแท็กในหน้า Editor
+  static const tagPalette = [
+    Color(0xFF4F46E5), // indigo
+    Color(0xFF0EA5E9), // sky
+    Color(0xFF16A34A), // green
+    Color(0xFFF59E0B), // amber
+    Color(0xFFEA580C), // orange
+    Color(0xFFDB2777), // pink
+    Color(0xFF9333EA), // purple
+    Color(0xFF64748B), // slate
+  ];
+
   /// สีแถบซ้ายของการ์ดเตือนความจำ (วนตามลำดับ)
   static const reminderAccents = [urgent, primary, Color(0xFF0EA5E9)];
 }

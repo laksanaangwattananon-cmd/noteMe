@@ -79,6 +79,7 @@ class _HomeContent extends StatelessWidget {
                 SliverToBoxAdapter(
                   child: NotesHeader(
                     count: notes.length,
+                    totalCount: state.notes.length,
                     viewMode: state.viewMode,
                   ),
                 ),

@@ -20,8 +20,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<HomeNotePinToggled>(_onPinToggled);
     on<HomeChecklistItemToggled>(_onChecklistToggled);
     on<HomeReminderCompleted>(_onReminderCompleted);
-    on<HomeNoteCreated>(_onNoteCreated);
     on<HomeNoteDeleted>(_onNoteDeleted);
+    on<HomeAllNotesDeleted>((e, emit) async => _repository.deleteAllNotes());
+    on<HomeNotesRestored>((e, emit) async => _repository.restoreNotes(e.notes));
   }
 
   final NoteRepository _repository;
@@ -99,19 +100,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     if (note == null) return;
     final now = DateTime.now();
     await _repository.saveNote(ReminderSchedule.markDone(note, now, now));
-  }
-
-  Future<void> _onNoteCreated(
-    HomeNoteCreated event,
-    Emitter<HomeState> emit,
-  ) async {
-    await _repository.createNote(
-      title: event.title,
-      content: event.content,
-      tag: event.tag,
-      checklist: event.checklist,
-      reminderAt: event.reminderAt,
-    );
   }
 
   Future<void> _onNoteDeleted(
